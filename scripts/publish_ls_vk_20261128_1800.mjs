@@ -29,8 +29,19 @@ function saveSecret(name,value,pat){
  env:{HOME:process.env.HOME||'',PATH:process.env.PATH||'',GH_TOKEN:pat,GH_HOST:'github.com',CI:'true'}});
  if(proc.status!==0||proc.error)throw Error('GH_SECRET_WRITE_FAILED');
 }
+// Preflight proven in scripts/vk-refresh-probe.mjs: verify write capability BEFORE rotating VK credentials.
+function verifyGithubSecretWrite(pat){
+ const name='VK_REFRESH_WRITE_PROBE';
+ try{saveSecret(name,randomBytes(32).toString('base64url'),pat);}
+ catch{throw Error('GH_SECRET_WRITE_PREFLIGHT_FAILED_NO_VK_REFRESH');}
+ const proc=spawnSync('gh',['secret','delete',name,'--repo',REPO],{input:'',encoding:'utf8',timeout:30000,maxBuffer:65536,
+ env:{HOME:process.env.HOME||'',PATH:process.env.PATH||'',GH_TOKEN:pat,GH_HOST:'github.com',CI:'true'}});
+ if(proc.error||proc.status!==0)throw Error('GH_SECRET_WRITE_PROBE_CLEANUP_FAILED_NO_VK_REFRESH');
+ console.log('GITHUB_SECRET_WRITE_PREFLIGHT=OK');
+}
 async function refresh(){
  const pat=required('VK_SECRETS_WRITE_PAT');
+ verifyGithubSecretWrite(pat);
  const state=randomBytes(22).toString('base64url');
  const args=buildVkRefreshRequest({clientId:'54806879',redirectUri:'https://vk.liniyasporta.ru/oauth/callback',
    deviceId:required('VK_DEVICE_ID'),refreshToken:required('VK_REFRESH_TOKEN'),state});
@@ -67,12 +78,8 @@ async function main(){
  if(Date.now()<due||Date.now()>due+1800000)throw Error('OUTSIDE_APPROVED_PUBLISH_WINDOW');
  const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=width,height,codec_name,nb_frames','-of','json',VIDEO],{encoding:'utf8'}));
  const stream=probe.streams?.[0];if(stream?.width!==1440||stream.height!==2560||stream.codec_name!=='h264'||stream.nb_frames!=='1098')throw Error('INVALID_VERTICAL_9X16_MEDIA');
- required('VK_GROUP_TOKEN');
- // Use only an already configured, independently validated user credential; no token refresh or secret changes after refresh persistence failed.
- const userToken=required('VK_USER_TOKEN');
- const check=await readOnlyVkTokenCheck(userToken,'54806879');
- if(check.vkId!=='OK'||check.vkApiUsers!=='OK'||!check.vkApiAllowed)throw Error('VK_EXISTING_USER_AUTH_NOT_VALID_'+check.vkId+'_'+check.vkApiUsers+'_'+check.legacyVideoPermission);
- process.env.VK_USER_TOKEN=userToken;
+ required('VK_GROUP_TOKEN');required('VK_DEVICE_ID');required('VK_REFRESH_TOKEN');required('VK_SECRETS_WRITE_PAT');
+ const userToken=await refresh();process.env.VK_USER_TOKEN=userToken;
  const {getGroupId,vkCall,uploadWallVideo,publishWallPost}=await import('../src/vk.js');
  if(Number(await getGroupId())!==GROUP)throw Error('WRONG_VK_GROUP');
  const groups=await vkCall('groups.getById',{group_id:GROUP},required('VK_GROUP_TOKEN'));
