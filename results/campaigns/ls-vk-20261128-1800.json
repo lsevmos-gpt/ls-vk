@@ -1,6 +1,6 @@
 {
   "id": "ls-vk-20261128-1800",
-  "status": "reserved_before_provider_upload",
+  "status": "upload_started",
   "createdAtUTC": "2026-11-29T09:07:14.464Z",
   "groupId": 48198173,
   "videoSHA256": "9c682119416b447df5b432015b65c14d26f2497af0b7d61b1878dcc0ad6b0d00",
@@ -15,5 +15,5 @@
   "coverStatus": "not_attempted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-11-29T09:07:14.703Z"
+  "updatedAtUTC": "2026-11-29T09:07:17.202Z"
 }
