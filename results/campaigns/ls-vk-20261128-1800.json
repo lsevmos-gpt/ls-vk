@@ -1,0 +1,19 @@
+{
+  "id": "ls-vk-20261128-1800",
+  "status": "reserved_before_provider_upload",
+  "createdAtUTC": "2026-11-29T09:07:14.464Z",
+  "groupId": 48198173,
+  "videoSHA256": "9c682119416b447df5b432015b65c14d26f2497af0b7d61b1878dcc0ad6b0d00",
+  "coverSHA256": "73482eeb4c8cc5bacacd25637345da00275cc43c1e3e8ad94d6749179c0b17d6",
+  "videoResolution": "1440x2560",
+  "publishAt": "2026-11-28T18:00:00+03:00",
+  "retryAt": "2026-11-29T12:05:28+03:00",
+  "retryDeadline": "2026-11-29T12:35:28+03:00",
+  "runId": "46245707676",
+  "videoId": null,
+  "wallPostId": null,
+  "coverStatus": "not_attempted",
+  "noRetries": true,
+  "noBlindRetries": true,
+  "updatedAtUTC": "2026-11-29T09:07:14.703Z"
+}
