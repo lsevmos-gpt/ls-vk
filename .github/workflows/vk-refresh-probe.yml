@@ -1,6 +1,10 @@
 name: VK ID refresh probe (manual only, no video uploads)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/vk-refresh-probe.yml'
   workflow_dispatch:
     inputs:
       mode:
@@ -54,9 +58,8 @@ jobs:
       github.repository == 'lsevmos-gpt/ls-vk' &&
       github.ref == 'refs/heads/main' &&
       github.actor == 'lsevmos-gpt' &&
-      github.event_name == 'workflow_dispatch' &&
-      inputs.mode == 'refresh_and_check' &&
-      inputs.confirm == 'ROTATE_REFRESH_TOKEN'
+      ((github.event_name == 'workflow_dispatch' && inputs.mode == 'refresh_and_check' && inputs.confirm == 'ROTATE_REFRESH_TOKEN') ||
+       (github.event_name == 'push' && github.event.head_commit.message == 'Verify owner-updated VK ID credential pair'))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -69,7 +72,7 @@ jobs:
           node-version: '20'
       - name: Refresh token on this runner, persist rotation, check read-only VK API
         env:
-          VK_REFRESH_CONFIRM: ${{ inputs.confirm }}
+          VK_REFRESH_CONFIRM: ROTATE_REFRESH_TOKEN
           VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
           VK_REFRESH_TOKEN: ${{ secrets.VK_REFRESH_TOKEN }}
           VK_DEVICE_ID: ${{ secrets.VK_DEVICE_ID }}

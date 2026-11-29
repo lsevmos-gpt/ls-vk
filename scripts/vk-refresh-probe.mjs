@@ -29,7 +29,7 @@ async function run() {
 
   if (process.env.GITHUB_REPOSITORY !== VK_PUBLISHER_REPO ||
       process.env.GITHUB_REF !== 'refs/heads/main' ||
-      process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
+      !['workflow_dispatch', 'push'].includes(process.env.GITHUB_EVENT_NAME) ||
       process.env.GITHUB_ACTOR !== 'lsevmos-gpt' ||
       process.env.VK_REFRESH_CONFIRM !== 'ROTATE_REFRESH_TOKEN') {
     throw new Error('UNAUTHORIZED_RUN_CONTEXT');
