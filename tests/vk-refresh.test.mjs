@@ -5,6 +5,8 @@ import {
   buildVkRefreshRequest,
   parseVkRefreshResponse,
   readOnlyVkTokenCheck,
+  safeVkRunnerStatus,
+  verifyVkPublisherGroup,
   vkApiStatus
 } from '../scripts/vk-refresh-lib.mjs';
 
@@ -29,6 +31,7 @@ test('refresh request matches VK ID SDK contract and keeps refresh token out of 
   assert.equal(query.get('redirect_uri'), params.redirectUri);
   assert.equal(query.get('state'), params.state);
   assert.equal(req.options.method, 'POST');
+  assert.equal(req.options.redirect, 'error');
   assert.equal(req.options.body.get('refresh_token'), params.refreshToken);
   assert.deepEqual([...req.options.body.keys()], ['refresh_token']);
   assert.ok(!req.url.includes(params.refreshToken));
@@ -59,6 +62,29 @@ test('refresh fails closed for mismatch, rotation failure or provider error', ()
   assert.throws(() => parseVkRefreshResponse({
     error: 'invalid_grant', error_description: 'secret value from malicious server'
   }, params.state), /VK_ID_REFRESH_REJECTED/);
+});
+
+test('OAuth denial status and known codes are safe to log', () => {
+  assert.throws(() => parseVkRefreshResponse({
+    error: 'invalid_grant', error_description: 'private diagnostic text'
+  }, params.state, 400), error =>
+    safeVkRunnerStatus(error) === 'VK_ID_REFRESH_REJECTED;HTTP=400;OAUTH_ERROR=invalid_grant');
+  assert.throws(() => parseVkRefreshResponse({
+    error: 'opaque-value', error_description: 'private diagnostic text'
+  }, params.state), error =>
+    safeVkRunnerStatus(error) === 'VK_ID_REFRESH_REJECTED;HTTP=200;OAUTH_ERROR=other');
+  assert.throws(() => parseVkRefreshResponse(null, params.state), /VK_ID_REFRESH_RESPONSE_INVALID/);
+});
+
+test('group readback requires the exact ID and screen name', async () => {
+  const match = (id, screen_name) => async (url, options) => {
+    assert.ok(url.endsWith('/groups.getById'));
+    assert.equal(options.body.get('group_id'), '48198173');
+    return { ok: true, json: async () => ({ response: { groups: [{ id, screen_name }] } }) };
+  };
+  await verifyVkPublisherGroup('mock-group', match(48198173, 'liniya__sporta'));
+  await assert.rejects(verifyVkPublisherGroup('mock-group', match(1, 'liniya__sporta')),
+    /VK_PUBLISHER_GROUP_NOT_CONFIRMED/);
 });
 
 test('successful read-only VK ID and classic VK API checks never call video.save', async () => {
