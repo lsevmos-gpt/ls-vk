@@ -1,6 +1,6 @@
 {
   "id": "ls-vk-20261128-1800",
-  "status": "upload_started",
+  "status": "video_api_accepted",
   "createdAtUTC": "2026-11-29T09:07:14.464Z",
   "groupId": 48198173,
   "videoSHA256": "9c682119416b447df5b432015b65c14d26f2497af0b7d61b1878dcc0ad6b0d00",
@@ -10,10 +10,13 @@
   "retryAt": "2026-11-29T12:05:28+03:00",
   "retryDeadline": "2026-11-29T12:35:28+03:00",
   "runId": "46245707676",
-  "videoId": null,
+  "videoId": 456240889,
   "wallPostId": null,
   "coverStatus": "not_attempted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-11-29T09:07:17.202Z"
+  "updatedAtUTC": "2026-11-29T09:07:26.225Z",
+  "videoOwnerId": -48198173,
+  "videoAttachment": "video-48198173_456240889",
+  "videoURL": "https://vk.com/video-48198173_456240889"
 }
