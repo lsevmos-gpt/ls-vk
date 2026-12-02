@@ -1,0 +1,101 @@
+name: Cancel superseded Fitboxing VK scheduled wall post only
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/fitboxing-fera-20261202-vk-cancel.yml
+permissions:
+  contents: write
+concurrency:
+  group: ls-vk-vkid-refresh-48198173
+  cancel-in-progress: false
+jobs:
+  cancel:
+    if: github.repository == 'lsevmos-gpt/ls-vk' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.actor == 'lsevmos-gpt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      VK_GROUP_ID: '48198173'
+      VK_GROUP_SCREEN_NAME: 'liniya__sporta'
+      VK_API_VERSION: '5.199'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --omit=dev --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Confirm exact scheduled post and cancel before release
+        env:
+          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
+          VK_REFRESH_TOKEN: ${{ secrets.VK_REFRESH_TOKEN }}
+          VK_DEVICE_ID: ${{ secrets.VK_DEVICE_ID }}
+          VK_SECRETS_WRITE_PAT: ${{ secrets.VK_SECRETS_WRITE_PAT }}
+          GH_RUN_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > .fitboxing-cancel-once.mjs <<'JS'
+          import fs from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          import { refreshVkRunnerAuthorization, verifyVkPublisherGroup, safeVkRunnerStatus } from './scripts/vk-refresh-lib.mjs';
+          
+          const id='fitboxing-fera-20261202-vk', group=48198173, post=5395, video=456240894, due=1796223600;
+          const original='results/campaigns/'+id+'.json';
+          const output='results/campaigns/'+id+'-cancel.json';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8',stdio:'pipe'}).trim();
+          const beforeDue=()=>Math.floor(Date.now()/1000)<due;
+          const assert=(ok,code)=>{if(!ok)throw new Error(code)};
+          const checkpoint=(result)=>{
+            fs.writeFileSync(output,JSON.stringify({id,groupId:group,wallPostId:post,videoId:video,publishAt:'2026-12-02T18:00:00+03:00',runId:process.env.GITHUB_RUN_ID,updatedAtUTC:new Date().toISOString(),...result},null,2)+'\n');
+            git('config','user.name','ls-vk-approved-once');git('config','user.email','41898282+github-actions[bot]@users.noreply.github.com');
+            git('add','--',output);git('commit','-m','VK '+id+' '+result.status+' [skip ci]');git('fetch','--no-tags','origin','main');git('rebase','FETCH_HEAD');git('push','origin','HEAD:main');
+          };
+          let started=false;
+          try{
+            assert(process.env.GITHUB_REPOSITORY==='lsevmos-gpt/ls-vk'&&process.env.GITHUB_REF==='refs/heads/main'&&process.env.GITHUB_ACTOR==='lsevmos-gpt'&&process.env.GITHUB_EVENT_NAME==='push','UNAUTHORIZED_RUN_CONTEXT');
+            assert(beforeDue(),'CANCELLATION_WINDOW_CLOSED');
+            assert(!fs.existsSync(output),'CANCELLATION_RECEIPT_ALREADY_EXISTS');
+            const r=JSON.parse(fs.readFileSync(original,'utf8'));
+            assert(r.id===id&&r.groupId===group&&r.wallPostId===post&&r.videoId===video&&r.publishDate===due&&r.status==='vk_wall_scheduled_provider_accepted','RECEIPT_MISMATCH');
+            const token=await refreshVkRunnerAuthorization();
+            process.env.VK_USER_TOKEN=token;
+            await verifyVkPublisherGroup(process.env.VK_GROUP_TOKEN);
+            const {vkCall}=await import('./src/vk.js');
+            const findPost=async()=>{
+              for(let offset=0;offset<10000;offset+=100){
+                const page=await vkCall('wall.get',{owner_id:-group,filter:'postponed',count:100,offset},token);
+                assert(Array.isArray(page?.items),'POSTPONED_READBACK_UNCONFIRMED');
+                const p=page.items.find(p=>Number(p.id)===post&&Number(p.owner_id)===-group);
+                if(p)return p;
+                if(page.items.length<100||offset+page.items.length>=Number(page.count))return null;
+              }
+              throw new Error('POSTPONED_READBACK_LIMIT');
+            };
+            const p=await findPost();
+            assert(p&&Number(p.date)===due&&p.attachments?.some(a=>a.type==='video'&&Number(a.video?.id)===video&&Number(a.video?.owner_id)===-group),'EXACT_POST_NOT_CONFIRMED');
+            assert(beforeDue(),'CANCELLATION_WINDOW_CLOSED');
+            checkpoint({status:'cancel_reserved',reason:'Owner will provide corrected video; do not publish superseded version',videoDeleted:false});
+            assert(beforeDue(),'CANCELLATION_WINDOW_CLOSED');
+            started=true;
+            const result=await vkCall('wall.delete',{owner_id:-group,post_id:post},token);
+            assert(result===1||result?.success===1||result?.response===1,'DELETE_RESPONSE_UNCONFIRMED');
+            let absent=false;
+            for(let n=0;n<5;n++){
+              if(await findPost()===null){absent=true;break;}
+              await new Promise(resolve=>setTimeout(resolve,2000));
+            }
+            assert(absent,'CANCELLATION_READBACK_UNCONFIRMED');
+            checkpoint({status:'vk_scheduled_wall_cancelled_verified',reason:'Superseded video; exact postponed post deleted and absence verified',videoDeleted:false});
+            console.log('VK_SCHEDULED_WALL_CANCELLED_VERIFIED');
+          }catch(e){
+            const c=String(e?.message||'');
+            const known=/^(UNAUTHORIZED_RUN_CONTEXT|CANCELLATION_WINDOW_CLOSED|CANCELLATION_RECEIPT_ALREADY_EXISTS|RECEIPT_MISMATCH|POSTPONED_READBACK_UNCONFIRMED|POSTPONED_READBACK_LIMIT|EXACT_POST_NOT_CONFIRMED|DELETE_RESPONSE_UNCONFIRMED|CANCELLATION_READBACK_UNCONFIRMED)$/.test(c)?c:safeVkRunnerStatus(e);
+            if(started){try{checkpoint({status:'manual_reconciliation_required',error:known,noRetries:true,videoDeleted:false})}catch{}}
+            console.error('::error::VK_CANCEL '+known);
+            process.exitCode=1;
+          }
+          JS
+          node --check .fitboxing-cancel-once.mjs
+          node .fitboxing-cancel-once.mjs
