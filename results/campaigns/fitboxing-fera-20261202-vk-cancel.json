@@ -5,8 +5,9 @@
   "videoId": 456240894,
   "publishAt": "2026-12-02T18:00:00+03:00",
   "runId": "46899125532",
-  "updatedAtUTC": "2026-12-02T14:08:51.871Z",
-  "status": "cancel_reserved",
-  "reason": "Owner will provide corrected video; do not publish superseded version",
+  "updatedAtUTC": "2026-12-02T14:08:53.434Z",
+  "status": "manual_reconciliation_required",
+  "error": "UNCLASSIFIED_ERROR",
+  "noRetries": true,
   "videoDeleted": false
 }
