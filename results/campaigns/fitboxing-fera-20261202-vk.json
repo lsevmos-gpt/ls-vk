@@ -1,6 +1,6 @@
 {
   "id": "fitboxing-fera-20261202-vk",
-  "status": "upload_started",
+  "status": "video_api_accepted",
   "createdAtUTC": "2026-12-02T13:57:41.808Z",
   "groupId": 48198173,
   "videoSHA256": "6a48d1847533f252484190f06c886e8841dc297b9e2cb6973d18a23897782be5",
@@ -9,10 +9,13 @@
   "publishAt": "2026-12-02T18:00:00+03:00",
   "publishDate": 1796223600,
   "runId": "46896921334",
-  "videoId": null,
+  "videoId": 456240894,
   "wallPostId": null,
   "coverStatus": "not_attempted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-02T13:57:45.019Z"
+  "updatedAtUTC": "2026-12-02T13:57:52.398Z",
+  "videoOwnerId": -48198173,
+  "videoAttachment": "video-48198173_456240894",
+  "videoURL": "https://vk.com/video-48198173_456240894"
 }
