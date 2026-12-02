@@ -1,0 +1,135 @@
+name: Reconcile and resume approved Fitboxing VK post only
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/fitboxing-fera-20261202-vk-resume.yml
+permissions:
+  contents: write
+concurrency:
+  group: ls-vk-vkid-refresh-48198173
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.repository == 'lsevmos-gpt/ls-vk' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.actor == 'lsevmos-gpt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      VK_GROUP_ID: '48198173'
+      VK_GROUP_SCREEN_NAME: 'liniya__sporta'
+      VK_API_VERSION: '5.199'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install --omit=dev --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Confirm existing post or restore only confirmed absent wall entry
+        env:
+          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
+          VK_REFRESH_TOKEN: ${{ secrets.VK_REFRESH_TOKEN }}
+          VK_DEVICE_ID: ${{ secrets.VK_DEVICE_ID }}
+          VK_SECRETS_WRITE_PAT: ${{ secrets.VK_SECRETS_WRITE_PAT }}
+          GH_RUN_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > .fitboxing-resume-once.mjs <<'JS'
+          import fs from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          import { refreshVkRunnerAuthorization, verifyVkPublisherGroup, safeVkRunnerStatus } from './scripts/vk-refresh-lib.mjs';
+          
+          const id='fitboxing-fera-20261202-vk', group=48198173, oldPost=5395, video=456240894, due=1796223600;
+          const original='results/campaigns/'+id+'.json', cancelled='results/campaigns/'+id+'-cancel.json', output='results/campaigns/'+id+'-resume.json';
+          const git=(...args)=>execFileSync('git',args,{encoding:'utf8',stdio:'pipe',timeout:90000}).trim();
+          const assert=(ok,code)=>{if(!ok)throw new Error(code)};
+          const now=()=>Math.floor(Date.now()/1000);
+          const normalized=t=>String(t??'').normalize('NFC').replace(/\s+/gu,' ').trim();
+          const checkpoint=(result,first=false)=>{
+            if(first){
+              git('fetch','--no-tags','origin','main');
+              assert(!git('ls-tree','--name-only','FETCH_HEAD','--',output),'RESUME_RECEIPT_ALREADY_EXISTS');
+            }
+            fs.writeFileSync(output,JSON.stringify({id,groupId:group,previousWallPostId:oldPost,videoId:video,publishAt:'2026-12-02T18:00:00+03:00',runId:process.env.GITHUB_RUN_ID,updatedAtUTC:new Date().toISOString(),...result},null,2)+'\n',first?{flag:'wx'}:{});
+            git('config','user.name','ls-vk-approved-once');git('config','user.email','41898282+github-actions[bot]@users.noreply.github.com');
+            git('add','--',output);git('commit','-m','VK '+id+' '+result.status+' [skip ci]');git('fetch','--no-tags','origin','main');git('rebase','FETCH_HEAD');git('push','origin','HEAD:main');
+          };
+          let started=false, reserved=false, accepted=null;
+          try{
+            assert(process.env.GITHUB_REPOSITORY==='lsevmos-gpt/ls-vk'&&process.env.GITHUB_REF==='refs/heads/main'&&process.env.GITHUB_ACTOR==='lsevmos-gpt'&&process.env.GITHUB_EVENT_NAME==='push','UNAUTHORIZED_RUN_CONTEXT');
+            assert(now()<due,'APPROVED_TIME_ELAPSED');
+            assert(!fs.existsSync(output),'RESUME_RECEIPT_ALREADY_EXISTS');
+            const r=JSON.parse(fs.readFileSync(original,'utf8')), c=JSON.parse(fs.readFileSync(cancelled,'utf8')), req=JSON.parse(fs.readFileSync('requests/campaigns/'+id+'.json','utf8'));
+            assert(r.id===id&&r.groupId===group&&r.wallPostId===oldPost&&r.videoId===video&&r.publishDate===due&&r.status==='vk_wall_scheduled_provider_accepted','ORIGINAL_RECEIPT_MISMATCH');
+            assert(c.id===id&&c.wallPostId===oldPost&&c.videoId===video&&['manual_reconciliation_required','vk_scheduled_wall_cancelled_verified'].includes(c.status)&&c.videoDeleted===false,'CANCEL_RECEIPT_MISMATCH');
+            assert(req.id===id&&req.approved===true&&req.authorizedByUser===true&&req.publishNow===false&&req.publishDate===due&&req.groupId===group&&req.videoSHA256==='6a48d1847533f252484190f06c886e8841dc297b9e2cb6973d18a23897782be5'&&req.coverSHA256==='b4954fecc3fecbabc1f4eed9b6e4774cfdaca986ff21f4ac60eb971b72e38355','APPROVED_REQUEST_MISMATCH');
+            const groupToken=process.env.VK_GROUP_TOKEN;
+            const token=await refreshVkRunnerAuthorization();
+            process.env.VK_USER_TOKEN=token;
+            await verifyVkPublisherGroup(groupToken);
+            const {vkCall,publishWallPost}=await import('./src/vk.js');
+            const hasVideo=p=>p.attachments?.some(a=>a.type==='video'&&Number(a.video?.id)===video&&Number(a.video?.owner_id)===-group)??false;
+            const candidate=p=>Number(p.owner_id)===-group&&(Number(p.id)===oldPost||hasVideo(p)||normalized(p.text)===normalized(req.caption));
+            const exact=p=>hasVideo(p)&&normalized(p.text)===normalized(req.caption)&&Number(p.owner_id)===-group&&!Number(p.is_deleted??0);
+            const list=async filter=>{
+              const found=[];
+              for(let offset=0;offset<10000;offset+=100){
+                const page=await vkCall('wall.get',{owner_id:-group,filter,count:100,offset},token);
+                assert(Array.isArray(page?.items),'WALL_READBACK_UNCONFIRMED');
+                found.push(...page.items.filter(candidate));
+                if(filter==='owner'||page.items.length<100||offset+page.items.length>=Number(page.count))return found;
+              }
+              throw new Error('WALL_READBACK_LIMIT');
+            };
+            const published=await list('owner'), scheduled=await list('postponed');
+            if(published.length){
+              assert(published.length===1&&exact(published[0])&&scheduled.length===0,'DUPLICATE_OR_MISMATCH');
+              const p=published[0];
+              checkpoint({status:'vk_existing_published_verified',wallPostId:Number(p.id),wallURL:'https://vk.com/wall-'+group+'_'+p.id,publicationVerified:true,noNewPost:true},true);
+            }else if(scheduled.length){
+              assert(scheduled.length===1&&exact(scheduled[0])&&Number(scheduled[0].date)===due,'DUPLICATE_OR_MISMATCH');
+              const p=scheduled[0];
+              checkpoint({status:'vk_existing_schedule_verified',wallPostId:Number(p.id),wallURL:'https://vk.com/wall-'+group+'_'+p.id,scheduledReadbackConfirmed:true,noNewPost:true},true);
+            }else{
+              // Do not infer deletion solely from a missing item in a listing. Directly reconcile the original ID.
+              let originalPost;
+              try{
+                const data=await vkCall('wall.getById',{posts:'-'+group+'_'+oldPost},token);
+                const posts=Array.isArray(data)?data:data?.items;
+                assert(Array.isArray(posts),'ORIGINAL_POST_READBACK_UNCONFIRMED');
+                originalPost=posts.find(p=>Number(p.id)===oldPost&&Number(p.owner_id)===-group);
+              }catch(e){throw new Error('ORIGINAL_POST_READBACK_UNCONFIRMED')}
+              assert(!originalPost||Number(originalPost.is_deleted??0)===1,'ORIGINAL_POST_STILL_EXISTS');
+              const v=await vkCall('video.get',{videos:'-'+group+'_'+video},token);
+              assert(v?.items?.some(x=>Number(x.owner_id)===-group&&Number(x.id)===video&&Number(x.processing??0)===0),'EXISTING_VIDEO_NOT_READY');
+              assert(now()<due-600,'TOO_LATE_TO_RESCHEDULE');
+              checkpoint({status:'wall_reschedule_reserved',oldPostAbsentVerified:true,existingVideoVerified:true,noVideoUpload:true},true);
+              reserved=true;
+              assert((await list('owner')).length===0&&(await list('postponed')).length===0,'DUPLICATE_OR_MISMATCH');
+              assert(now()<due-600,'TOO_LATE_TO_RESCHEDULE');
+              started=true;
+              const p=await publishWallPost({text:req.caption,attachments:['video-'+group+'_'+video],publishAt:req.publishAt});
+              assert(Number.isSafeInteger(Number(p?.post_id))&&Number(p.post_id)>0,'NEW_POST_ID_UNCONFIRMED');
+              accepted=Number(p.post_id);
+              checkpoint({status:'vk_wall_reschedule_api_accepted',wallPostId:accepted,wallURL:'https://vk.com/wall-'+group+'_'+accepted,noVideoUpload:true,noRetries:true});
+              let ok=false;
+              for(let n=0;n<6;n++){
+                const rows=await list('postponed');
+                if(rows.length===1&&Number(rows[0].id)===accepted&&exact(rows[0])&&Number(rows[0].date)===due){ok=true;break;}
+                await new Promise(resolve=>setTimeout(resolve,2000));
+              }
+              assert(ok,'NEW_SCHEDULE_READBACK_UNCONFIRMED');
+              checkpoint({status:'vk_restored_schedule_verified',wallPostId:accepted,wallURL:'https://vk.com/wall-'+group+'_'+accepted,scheduledReadbackConfirmed:true,noVideoUpload:true,noRetries:true});
+            }
+          }catch(e){
+            const msg=String(e?.message||'');
+            const known=/^(UNAUTHORIZED_RUN_CONTEXT|APPROVED_TIME_ELAPSED|RESUME_RECEIPT_ALREADY_EXISTS|ORIGINAL_RECEIPT_MISMATCH|CANCEL_RECEIPT_MISMATCH|APPROVED_REQUEST_MISMATCH|WALL_READBACK_UNCONFIRMED|WALL_READBACK_LIMIT|DUPLICATE_OR_MISMATCH|ORIGINAL_POST_READBACK_UNCONFIRMED|ORIGINAL_POST_STILL_EXISTS|EXISTING_VIDEO_NOT_READY|TOO_LATE_TO_RESCHEDULE|NEW_POST_ID_UNCONFIRMED|NEW_SCHEDULE_READBACK_UNCONFIRMED)$/.test(msg)?msg:safeVkRunnerStatus(e);
+            if(known!=='RESUME_RECEIPT_ALREADY_EXISTS'){try{checkpoint({status:'manual_reconciliation_required',error:known,wallPostId:accepted,noRetries:true,mutationStarted:started,noVideoUpload:true},!reserved)}catch{}}
+            console.error('::error::VK_RESUME '+known);
+            process.exitCode=1;
+          }
+          JS
+          node --check .fitboxing-resume-once.mjs
+          node .fitboxing-resume-once.mjs
