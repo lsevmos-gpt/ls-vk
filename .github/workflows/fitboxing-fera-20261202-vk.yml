@@ -1,0 +1,67 @@
+name: Schedule approved Fitboxing Fera video to VK
+on:
+  push:
+    branches: [main]
+    paths:
+      - requests/campaigns/fitboxing-fera-20261202-vk.json
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: ls-vk-vkid-refresh-48198173
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'lsevmos-gpt/ls-vk' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.actor == 'lsevmos-gpt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VK_GROUP_ID: '48198173'
+      VK_GROUP_SCREEN_NAME: 'liniya__sporta'
+      VK_API_VERSION: '5.199'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validate authorized request and verified media for VK only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e results/campaigns/fitboxing-fera-20261202-vk.json
+          node --check scripts/publish_fitboxing_fera_20261202_vk.mjs
+          if ! command -v ffprobe >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          python3 - <<'PY'
+          import json, datetime, subprocess, hashlib, os
+          from pathlib import Path
+          from urllib.parse import urlparse
+          r=json.loads(Path('requests/campaigns/fitboxing-fera-20261202-vk.json').read_text())
+          now=datetime.datetime.now(datetime.timezone.utc)
+          due=datetime.datetime.fromisoformat(r['publishAt'])
+          assert due.utcoffset()==datetime.timedelta(hours=3)
+          assert now<due-datetime.timedelta(minutes=10)
+          assert r['id']=='fitboxing-fera-20261202-vk' and r['approved'] is True and r['authorizedByUser'] is True and r['publishNow'] is False
+          assert r['groupId']==48198173 and r['publishAt']=='2026-12-02T18:00:00+03:00' and r['aspect']=='9:16'
+          assert r['publishDate']==int(due.timestamp())
+          assert r['videoSHA256']=='6a48d1847533f252484190f06c886e8841dc297b9e2cb6973d18a23897782be5' and r['coverSHA256']=='b4954fecc3fecbabc1f4eed9b6e4774cfdaca986ff21f4ac60eb971b72e38355'
+          for url, path, digest, size, ext in [(r['videoURL'],'/tmp/fitboxing-fera-20261202-vk.mp4',r['videoSHA256'],24152197,'.mp4'),(r['coverURL'],'/tmp/fitboxing-fera-20261202-vk-cover.jpg',r['coverSHA256'],1000238,'.jpg')]:
+              u=urlparse(url)
+              assert u.scheme=='https' and u.hostname=='ls-social-media-bridge.ls-evmos.workers.dev' and not u.username and not u.password and not u.query and not u.fragment and u.path.endswith(ext)
+              subprocess.run(['curl','-fsS','--retry','2','--connect-timeout','20','--max-time','180','-o',path,url],check=True)
+              assert os.path.getsize(path)==size
+              with open(path,'rb') as f: assert hashlib.file_digest(f,'sha256').hexdigest()==digest
+          print('APPROVED_CLOUDFLARE_MEDIA_HASH_VERIFIED')
+          PY
+      - name: Install existing direct VK publisher dependencies
+        run: npm install --omit=dev --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Publish one approved video with cover and verify
+        env:
+          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
+          VK_REFRESH_TOKEN: ${{ secrets.VK_REFRESH_TOKEN }}
+          VK_DEVICE_ID: ${{ secrets.VK_DEVICE_ID }}
+          VK_SECRETS_WRITE_PAT: ${{ secrets.VK_SECRETS_WRITE_PAT }}
+          GH_RUN_TOKEN: ${{ github.token }}
+        run: node scripts/publish_fitboxing_fera_20261202_vk.mjs
