@@ -1,6 +1,6 @@
 {
   "id": "kubok-vostochnoi-evropy-20261203-vk",
-  "status": "reserved_before_provider_upload",
+  "status": "upload_started",
   "createdAtUTC": "2026-12-03T15:56:30.276Z",
   "groupId": 48198173,
   "videoSHA256": "6aad443fa9d921c7ad8ad3ac472fb86efc619204abcc854a256546034b3f1767",
@@ -15,5 +15,5 @@
   "coverStatus": "not_attempted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-03T15:56:30.517Z"
+  "updatedAtUTC": "2026-12-03T15:56:33.277Z"
 }
