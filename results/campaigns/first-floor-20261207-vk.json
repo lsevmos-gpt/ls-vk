@@ -1,6 +1,6 @@
 {
   "id": "first-floor-20261207-vk",
-  "status": "wall_post_call_started",
+  "status": "vk_wall_scheduled_provider_accepted",
   "createdAtUTC": "2026-12-07T13:35:38.346Z",
   "groupId": 48198173,
   "videoSHA256": "577a6d583a4562ee2a8c2511f475c9b139298375d80016be01c7b0c6ef89518e",
@@ -11,12 +11,13 @@
   "originalCoverSHA256": "91498bb4deb81cd55308381628d851eebc4b9028b121462ab1bc60011c081cc0",
   "runId": "47832040023",
   "videoId": 456240896,
-  "wallPostId": null,
+  "wallPostId": 5399,
   "coverStatus": "api_accepted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-07T13:35:57.252Z",
+  "updatedAtUTC": "2026-12-07T13:35:59.278Z",
   "videoOwnerId": -48198173,
   "videoAttachment": "video-48198173_456240896",
-  "videoURL": "https://vk.com/video-48198173_456240896"
+  "videoURL": "https://vk.com/video-48198173_456240896",
+  "wallURL": "https://vk.com/wall-48198173_5399"
 }
