@@ -15,9 +15,13 @@
   "coverStatus": "api_accepted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-07T13:35:59.278Z",
+  "updatedAtUTC": "2026-12-07T13:36:01.712Z",
   "videoOwnerId": -48198173,
   "videoAttachment": "video-48198173_456240896",
   "videoURL": "https://vk.com/video-48198173_456240896",
-  "wallURL": "https://vk.com/wall-48198173_5399"
+  "wallURL": "https://vk.com/wall-48198173_5399",
+  "wallReadbackConfirmed": true,
+  "videoReadbackConfirmed": true,
+  "scheduleReadbackConfirmed": true,
+  "publicationVerified": false
 }
