@@ -1,6 +1,6 @@
 {
   "id": "first-floor-20261207-vk",
-  "status": "reserved_before_provider_upload",
+  "status": "upload_started",
   "createdAtUTC": "2026-12-07T13:35:38.346Z",
   "groupId": 48198173,
   "videoSHA256": "577a6d583a4562ee2a8c2511f475c9b139298375d80016be01c7b0c6ef89518e",
@@ -15,5 +15,5 @@
   "coverStatus": "not_attempted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-07T13:35:38.586Z"
+  "updatedAtUTC": "2026-12-07T13:35:40.757Z"
 }
