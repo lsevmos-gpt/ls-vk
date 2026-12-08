@@ -1,0 +1,67 @@
+name: Publish approved second-floor VK video immediately
+on:
+  push:
+    branches: [main]
+    paths:
+      - requests/campaigns/second-floor-20261208-vk.json
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: ls-vk-vkid-refresh-48198173
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'lsevmos-gpt/ls-vk' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.actor == 'lsevmos-gpt'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VK_GROUP_ID: '48198173'
+      VK_GROUP_SCREEN_NAME: 'liniya__sporta'
+      VK_API_VERSION: '5.199'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Validate authorized request and verified media for VK only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e results/campaigns/second-floor-20261208-vk.json
+          node --check scripts/publish_second_floor_20261208_vk.mjs
+          if ! command -v ffprobe >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          python3 - <<'PY'
+          import json, datetime, subprocess, hashlib, os
+          from pathlib import Path
+          from urllib.parse import urlparse
+          r=json.loads(Path('requests/campaigns/second-floor-20261208-vk.json').read_text())
+          now=datetime.datetime.now(datetime.timezone.utc)
+          due=datetime.datetime.fromisoformat(r['publishAt'])
+          assert due.utcoffset()==datetime.timedelta(hours=3)
+          assert due-datetime.timedelta(seconds=1)<=now<=due+datetime.timedelta(minutes=30)
+          assert r['id']=='second-floor-20261208-vk' and r['approved'] is True and r['authorizedByUser'] is True and r['publishNow'] is True
+          assert r['groupId']==48198173 and r['publishAt']=='2026-12-08T17:54:48+03:00' and r['aspect']=='9:16'
+          assert 'publishDate' not in r
+          assert r['videoSHA256']=='4c135ca9457d449e073b031859a06d1320e8c86c78c66585cc147141e45ad77e' and r['coverSHA256']=='6148c45f6369804786b9981dff7e55d7ebd2033670a6ea7845b09a0ad0feef7f'
+          for url, path, digest, size, ext in [(r['videoURL'],'/tmp/second-floor-20261208-vk.mp4',r['videoSHA256'],144343754,'.mp4'),(r['coverURL'],'/tmp/second-floor-20261208-vk-cover.jpg',r['coverSHA256'],1646011,'.jpg')]:
+              u=urlparse(url)
+              assert u.scheme=='https' and u.hostname=='ls-social-media-bridge.ls-evmos.workers.dev' and not u.username and not u.password and not u.query and not u.fragment and u.path.endswith(ext)
+              subprocess.run(['curl','-fsS','--retry','2','--connect-timeout','20','--max-time','300','-o',path,url],check=True)
+              assert os.path.getsize(path)==size
+              with open(path,'rb') as f: assert hashlib.file_digest(f,'sha256').hexdigest()==digest
+          print('APPROVED_CLOUDFLARE_MEDIA_HASH_VERIFIED')
+          PY
+      - name: Install existing direct VK publisher dependencies
+        run: npm install --omit=dev --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Publish one approved video with cover and verify
+        env:
+          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
+          VK_REFRESH_TOKEN: ${{ secrets.VK_REFRESH_TOKEN }}
+          VK_DEVICE_ID: ${{ secrets.VK_DEVICE_ID }}
+          VK_SECRETS_WRITE_PAT: ${{ secrets.VK_SECRETS_WRITE_PAT }}
+          GH_RUN_TOKEN: ${{ github.token }}
+        run: node scripts/publish_second_floor_20261208_vk.mjs
