@@ -1,6 +1,6 @@
 {
   "id": "second-floor-20261208-vk",
-  "status": "cover_api_accepted",
+  "status": "wall_post_call_started",
   "createdAtUTC": "2026-12-08T14:57:12.805Z",
   "groupId": 48198173,
   "videoSHA256": "4c135ca9457d449e073b031859a06d1320e8c86c78c66585cc147141e45ad77e",
@@ -15,7 +15,7 @@
   "coverStatus": "api_accepted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-08T14:57:33.660Z",
+  "updatedAtUTC": "2026-12-08T14:57:35.355Z",
   "videoOwnerId": -48198173,
   "videoAttachment": "video-48198173_456240897",
   "videoURL": "https://vk.com/video-48198173_456240897"
