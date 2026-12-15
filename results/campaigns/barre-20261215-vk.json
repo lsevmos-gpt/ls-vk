@@ -1,0 +1,19 @@
+{
+  "id": "barre-20261215-vk",
+  "status": "reserved_before_provider_upload",
+  "createdAtUTC": "2026-12-15T16:17:19.819Z",
+  "groupId": 48198173,
+  "videoSHA256": "6c811b783e2dac606b746cd67f6315d2ca9c75778d67d93b55e0288c07981259",
+  "coverSHA256": "9b517ba988870c5bd498aa6613f02aaa6fd2ee06dd7ef263e0db02b042e28996",
+  "videoResolution": "1440x2560",
+  "publishAt": "2026-12-15T19:15:15+03:00",
+  "publishNow": true,
+  "originalCoverSHA256": "5bafe72a66f7e17c51a865dc81b25ec62b8c55fcf63baaac07ca1b6fa48da6db",
+  "runId": "49586822075",
+  "videoId": null,
+  "wallPostId": null,
+  "coverStatus": "not_attempted",
+  "noRetries": true,
+  "noBlindRetries": true,
+  "updatedAtUTC": "2026-12-15T16:17:20.000Z"
+}
