@@ -1,6 +1,6 @@
 {
   "id": "barre-20261215-vk",
-  "status": "cover_api_accepted",
+  "status": "wall_post_call_started",
   "createdAtUTC": "2026-12-15T16:17:19.819Z",
   "groupId": 48198173,
   "videoSHA256": "6c811b783e2dac606b746cd67f6315d2ca9c75778d67d93b55e0288c07981259",
@@ -15,7 +15,7 @@
   "coverStatus": "api_accepted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-15T16:17:35.913Z",
+  "updatedAtUTC": "2026-12-15T16:17:37.275Z",
   "videoOwnerId": -48198173,
   "videoAttachment": "video-48198173_456240898",
   "videoURL": "https://vk.com/video-48198173_456240898"
