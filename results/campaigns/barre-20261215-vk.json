@@ -1,6 +1,6 @@
 {
   "id": "barre-20261215-vk",
-  "status": "reserved_before_provider_upload",
+  "status": "upload_started",
   "createdAtUTC": "2026-12-15T16:17:19.819Z",
   "groupId": 48198173,
   "videoSHA256": "6c811b783e2dac606b746cd67f6315d2ca9c75778d67d93b55e0288c07981259",
@@ -15,5 +15,5 @@
   "coverStatus": "not_attempted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-15T16:17:20.000Z"
+  "updatedAtUTC": "2026-12-15T16:17:21.586Z"
 }
