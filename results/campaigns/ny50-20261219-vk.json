@@ -1,0 +1,19 @@
+{
+  "id": "ny50-20261219-vk",
+  "status": "reserved_before_provider_upload",
+  "createdAtUTC": "2026-12-19T15:35:55.563Z",
+  "groupId": 48198173,
+  "videoSHA256": "bdd58038fcbbb0dbbcf586c350c7b645117fd699483fdba59c2bcad390c95c74",
+  "coverSHA256": "380ab902f1b9d8a53dcda0dcc40bee39f317e29934f9dfaa9f03fa3a4f5f920b",
+  "videoResolution": "1080x1920",
+  "publishAt": "2026-12-19T18:55:00+03:00",
+  "publishNow": false,
+  "originalCoverSHA256": "f6382777514ee2dab92a5199b79a486acfee3f400eab158cd80d19136745fcec",
+  "runId": "50505631919",
+  "videoId": null,
+  "wallPostId": null,
+  "coverStatus": "not_attempted",
+  "noRetries": true,
+  "noBlindRetries": true,
+  "updatedAtUTC": "2026-12-19T15:35:55.723Z"
+}
