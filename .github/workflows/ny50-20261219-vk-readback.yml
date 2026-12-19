@@ -5,46 +5,74 @@ on:
     paths: ['.github/workflows/ny50-20261219-vk-readback.yml']
 permissions:
   contents: read
+  actions: read
+concurrency:
+  group: ls-vk-vkid-refresh-48198173
+  cancel-in-progress: false
 jobs:
   readback:
-    if: github.repository == 'lsevmos-gpt/ls-vk' && github.actor == 'lsevmos-gpt' && github.event.head_commit.message == 'Check existing NY50 VK post and video after release (read only)'
+    if: github.run_attempt == 1 && github.repository == 'lsevmos-gpt/ls-vk' && github.actor == 'lsevmos-gpt' && github.event.head_commit.message == 'Verify existing NY50 VK IDs with standard VK ID authorization'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Read existing VK objects only
+      - uses: actions/checkout@v4
+        with:
+          ref: 7cc4cd4e6e40381347ee02d89f6a337a4d7dec4e
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/vk-refresh-lib.mjs
+            requests/prepared/ny50-20261219-vk.json
+          sparse-checkout-cone-mode: false
+      - name: Verify published wall entry and video without modifying VK
         env:
-          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
+          VK_REFRESH_TOKEN: ${{ secrets.VK_REFRESH_TOKEN }}
+          VK_DEVICE_ID: ${{ secrets.VK_DEVICE_ID }}
+          VK_SECRETS_WRITE_PAT: ${{ secrets.VK_SECRETS_WRITE_PAT }}
+          GH_RUN_TOKEN: ${{ github.token }}
         run: |
-          python3 - <<'PY'
-          import datetime as dt, json, os, urllib.request, urllib.parse
-          now = dt.datetime.now(dt.timezone.utc)
-          assert dt.datetime.fromisoformat('2026-12-19T18:55:00+03:00') <= now < dt.datetime.fromisoformat('2026-12-19T23:59:59+03:00')
-          group, post, video = -48198173, 5406, 456240903
-          def fetch(method, **params):
-              assert method in ('wall.getById', 'wall.get', 'video.get')
-              data = urllib.parse.urlencode(dict(params, v='5.199', access_token=os.environ['VK_GROUP_TOKEN'])).encode()
-              try:
-                  with urllib.request.urlopen('https://api.vk.com/method/'+method, data=data, timeout=20) as r:
-                      p=json.load(r)
-                  if 'error' in p: return {'error_code':p['error'].get('error_code')}
-                  obj=p['response']
-                  items=obj if isinstance(obj,list) else obj['items'] if 'items' in obj else obj['posts']
-                  is_video=method=='video.get'
-                  m=next((x for x in items if x.get('owner_id')==group and x.get('id')==(video if is_video else post)),None)
-                  if not m: return {'found':False,'checked':len(items)}
-                  def meta(x):
-                      keys='owner_id id date post_type is_deleted is_postponed postponed friends_only is_closed is_private can_see can_view can_play processing converting restriction duration views width height access_restriction'
-                      return {k:x[k] for k in keys.split() if k in x and isinstance(x[k],(int,bool,str))}
-                  out=meta(m)
-                  out['found']=True
-                  if not is_video:
-                      out['attached']=[meta(a['video']) for a in m.get('attachments',[]) if a.get('type')=='video' and a['video'].get('id')==video and a['video'].get('owner_id')==group]
-                      out['views']=m.get('views',{}).get('count')
-                  return out
-              except Exception as e: return {'error':type(e).__name__}
-          print('NY50_CHECK',json.dumps(dict(at=now.isoformat(),
-              byId=fetch('wall.getById',posts=f'{group}_{post}'),
-              owner=fetch('wall.get',owner_id=group,filter='owner',count=50),
-              postponed=fetch('wall.get',owner_id=group,filter='postponed',count=100),
-              video=fetch('video.get',videos=f'{group}_{video}'))))
-          PY
+          node --input-type=module <<'JS'
+          import {refreshVkRunnerAuthorization,safeVkRunnerStatus} from './scripts/vk-refresh-lib.mjs';
+          import {readFileSync} from 'node:fs';
+          import {setTimeout as wait} from 'node:timers/promises';
+          const request=JSON.parse(readFileSync('requests/prepared/ny50-20261219-vk.json','utf8'));
+          if (request.id!=='ny50-20261219-vk'|| Date.now()<Date.parse(request.publishAt)||Date.now()>Date.parse('2026-12-19T23:59:59+03:00')) process.exit(1);
+          try {
+            const token=await refreshVkRunnerAuthorization();
+            const fields='owner_id id date post_type is_deleted is_postponed postponed friends_only is_closed is_private can_see can_view can_play processing converting duration views width height'.split(' ');
+            function summary(x){
+              return Object.fromEntries(fields.filter(k=>['boolean','number'].includes(typeof x[k])||k==='post_type'&&typeof x[k]==='string').map(k=>[k,x[k]]));
+            }
+            const norm=t=>(t||'').trim().replace(/\s+/g,' ');
+            async function read(method,params){
+              if (!['wall.getById','wall.get','video.get'].includes(method)) throw Error();
+              await wait(600);
+              const r=await fetch('https://api.vk.ru/method/'+method,{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),body:new URLSearchParams({...params,v:'5.199',access_token:token})});
+              const j=await r.json();
+              if(j.error)return {error_code:j.error.error_code};
+              const a=j.response?.items??j.response?.posts??j.response;
+              if(!Array.isArray(a)) return {unknown:true};
+              const v=method==='video.get';
+              const m=a.find(x=>x.owner_id===-48198173&&x.id===(v?456240903:5406));
+              if(!m)return {found:false,checked:a.length};
+              const out={found:true,...summary(m)};
+              if(v){
+                out.restricted=!!(m.restriction||m.access_restriction);
+                out.playerPresent=!!m.player;
+              }else{
+                out.views=m.views?.count;
+                out.captionMatch=norm(m.text)===norm(request.caption);
+                out.attached=m.attachments?.filter(a=>a.type==='video'&&a.video?.owner_id===-48198173&&a.video?.id===456240903).map(a=>summary(a.video));
+              }
+              return out;
+            }
+            for(const [key,method,args] of [
+              ['owner','wall.get',{owner_id:-48198173,filter:'owner',count:50}],
+              ['byId','wall.getById',{posts:'-48198173_5406'}],
+              ['video','video.get',{videos:'-48198173_456240903'}],
+              ['postponed','wall.get',{owner_id:-48198173,filter:'postponed',count:100}]
+            ]) {
+              const data=await read(method,args).catch(()=>({transportError:true}));
+              console.log('NY50_CHECK',JSON.stringify({[key]:data}));
+            }
+          }catch(e){console.error('NY50_CHECK',JSON.stringify({error:safeVkRunnerStatus(e)}));process.exitCode=1}
+          JS
