@@ -1,6 +1,6 @@
 {
   "id": "ny50-20261219-vk",
-  "status": "video_api_accepted",
+  "status": "cover_api_accepted",
   "createdAtUTC": "2026-12-19T15:35:55.563Z",
   "groupId": 48198173,
   "videoSHA256": "bdd58038fcbbb0dbbcf586c350c7b645117fd699483fdba59c2bcad390c95c74",
@@ -12,10 +12,10 @@
   "runId": "50505631919",
   "videoId": 456240903,
   "wallPostId": null,
-  "coverStatus": "not_attempted",
+  "coverStatus": "api_accepted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-19T15:36:05.878Z",
+  "updatedAtUTC": "2026-12-19T15:36:09.773Z",
   "videoOwnerId": -48198173,
   "videoAttachment": "video-48198173_456240903",
   "videoURL": "https://vk.com/video-48198173_456240903"
