@@ -44,7 +44,7 @@ jobs:
           assert due.utcoffset()==datetime.timedelta(hours=3)
           assert due-datetime.timedelta(minutes=25)<=now<=due-datetime.timedelta(seconds=65)
           assert r['id']=='ny50-20261219-vk' and r['approved'] is True and r['authorizedByUser'] is True and r['publishNow'] is False
-          assert r['groupId']==48198173 and r['publishAt']=='2026-12-19T18:57:00+03:00' and r['aspect']=='9:16'
+          assert r['groupId']==48198173 and r['publishAt']=='2026-12-19T18:55:00+03:00' and r['aspect']=='9:16'
           assert 'publishDate' not in r
           assert r['videoSHA256']=='bdd58038fcbbb0dbbcf586c350c7b645117fd699483fdba59c2bcad390c95c74' and r['coverSHA256']=='380ab902f1b9d8a53dcda0dcc40bee39f317e29934f9dfaa9f03fa3a4f5f920b'
           for url, path, digest, size, ext in [(r['videoURL'],'/tmp/ny50-20261219-vk.mp4',r['videoSHA256'],87784676,'.mp4'),(r['coverURL'],'/tmp/ny50-20261219-vk-cover.jpg',r['coverSHA256'],2322103,'.jpg')]:
