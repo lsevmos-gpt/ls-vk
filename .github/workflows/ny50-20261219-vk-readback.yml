@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   readback:
-    if: github.run_attempt == 1 && github.repository == 'lsevmos-gpt/ls-vk' && github.actor == 'lsevmos-gpt' && github.event.head_commit.message == 'Match NY50 on published VK wall by video and approved text after postponed ID changed'
+    if: github.run_attempt == 1 && github.repository == 'lsevmos-gpt/ls-vk' && github.actor == 'lsevmos-gpt' && github.event.head_commit.message == 'Confirm VK title formatting for NY50 video and final live post ID'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -55,30 +55,15 @@ jobs:
               const attached=x=>(x.attachments??[]).some(a=>a.video?.owner_id===-48198173&&a.video?.id===456240903);
               const caption=x=>norm(x.text)===norm(request.caption);
               const matches=a.filter(x=>x.owner_id===-48198173&&(v?x.id===456240903:(x.id===5406||attached(x)||caption(x)||x.text?.includes('promo.liniyasporta.ru/new-year-giveaway/')||Math.abs(x.date-Date.parse(request.publishAt)/1000)<360)));
-              const details=matches.map(m=>v?{...summary(m),restricted:!!(m.restriction||m.access_restriction),titleMatch:m.title===request.title}:{
+              const details=matches.map(m=>v?{...summary(m),restricted:!!(m.restriction||m.access_restriction),titleMatch:m.title===request.title,title:String(m.title).slice(0,200),expected:request.title,descriptionMatch:caption({text:m.description}),hasPlayer:!!m.player}:{
                 ...summary(m),views:m.views?.count, captionMatch:caption(m),videoMatch:attached(m),
                 videos:(m.attachments??[]).filter(a=>a.video).map(a=>summary(a.video)),
                 attachmentTypes:(m.attachments??[]).map(a=>a.type)
               });
               return {checked:a.length,matches:details,latest:v?undefined:a.slice(0,4).map(x=>[x.owner_id,x.id,x.date,x.post_type])};
             }
-            for(const [key,method,args] of [
-              ['owner','wall.get',{owner_id:-48198173,filter:'owner',count:50}],
-              ['all','wall.get',{owner_id:-48198173,filter:'all',count:30}],
-              ['byId','wall.getById',{posts:'-48198173_5406'}],
-              ['video','video.get',{videos:'-48198173_456240903'}],
-              ['videoList','video.get',{owner_id:-48198173,count:30}],
-              ['postponed','wall.get',{owner_id:-48198173,filter:'postponed',count:100}]
-            ]) {
-              const data=await read(method,args).catch(()=>({transportError:true}));
-              console.log('NY50_CHECK',JSON.stringify({[key]:data}));
-              if(key==='owner'){
-                const id=data.matches?.find(x=>x.videoMatch&&x.captionMatch)?.id;
-                if(Number.isSafeInteger(id)){
-                  const direct=await read('wall.getById',{posts:'-48198173_'+id});
-                  console.log('NY50_CHECK',JSON.stringify({direct}));
-                }
-              }
-            }
+            const post=await read('wall.getById',{posts:'-48198173_5407'});
+            const video=await read('video.get',{videos:'-48198173_456240903',extended:1});
+            console.log('NY50_CHECK',JSON.stringify({post,video}));
           }catch(e){console.error('NY50_CHECK',JSON.stringify({error:safeVkRunnerStatus(e)}));process.exitCode=1}
           JS
