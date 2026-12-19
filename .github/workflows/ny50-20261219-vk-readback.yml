@@ -1,0 +1,50 @@
+name: Check NY50 VK wall and video IDs after release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/ny50-20261219-vk-readback.yml']
+permissions:
+  contents: read
+jobs:
+  readback:
+    if: github.repository == 'lsevmos-gpt/ls-vk' && github.actor == 'lsevmos-gpt' && github.event.head_commit.message == 'Check existing NY50 VK post and video after release (read only)'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read existing VK objects only
+        env:
+          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, json, os, urllib.request, urllib.parse
+          now = dt.datetime.now(dt.timezone.utc)
+          assert dt.datetime.fromisoformat('2026-12-19T18:55:00+03:00') <= now < dt.datetime.fromisoformat('2026-12-19T23:59:59+03:00')
+          group, post, video = -48198173, 5406, 456240903
+          def fetch(method, **params):
+              assert method in ('wall.getById', 'wall.get', 'video.get')
+              data = urllib.parse.urlencode(dict(params, v='5.199', access_token=os.environ['VK_GROUP_TOKEN'])).encode()
+              try:
+                  with urllib.request.urlopen('https://api.vk.com/method/'+method, data=data, timeout=20) as r:
+                      p=json.load(r)
+                  if 'error' in p: return {'error_code':p['error'].get('error_code')}
+                  obj=p['response']
+                  items=obj if isinstance(obj,list) else obj['items'] if 'items' in obj else obj['posts']
+                  is_video=method=='video.get'
+                  m=next((x for x in items if x.get('owner_id')==group and x.get('id')==(video if is_video else post)),None)
+                  if not m: return {'found':False,'checked':len(items)}
+                  def meta(x):
+                      keys='owner_id id date post_type is_deleted is_postponed postponed friends_only is_closed is_private can_see can_view can_play processing converting restriction duration views width height access_restriction'
+                      return {k:x[k] for k in keys.split() if k in x and isinstance(x[k],(int,bool,str))}
+                  out=meta(m)
+                  out['found']=True
+                  if not is_video:
+                      out['attached']=[meta(a['video']) for a in m.get('attachments',[]) if a.get('type')=='video' and a['video'].get('id')==video and a['video'].get('owner_id')==group]
+                      out['views']=m.get('views',{}).get('count')
+                  return out
+              except Exception as e: return {'error':type(e).__name__}
+          print('NY50_CHECK',json.dumps(dict(at=now.isoformat(),
+              byId=fetch('wall.getById',posts=f'{group}_{post}'),
+              owner=fetch('wall.get',owner_id=group,filter='owner',count=50),
+              postponed=fetch('wall.get',owner_id=group,filter='postponed',count=100),
+              video=fetch('video.get',videos=f'{group}_{video}'))))
+          PY
