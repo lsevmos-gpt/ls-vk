@@ -1,6 +1,6 @@
 {
   "id": "bodi-20261222-vk",
-  "status": "vk_api_accepted",
+  "status": "published_verified_by_vk",
   "createdAtUTC": "2026-12-22T15:44:55.038Z",
   "groupId": 48198173,
   "videoSHA256": "f2716b089329267c2962397427062990ee42253923442957b1464b2871cedfbf",
@@ -15,9 +15,12 @@
   "coverStatus": "api_accepted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-22T15:45:33.179Z",
+  "updatedAtUTC": "2026-12-22T15:45:36.126Z",
   "videoOwnerId": -48198173,
   "videoAttachment": "video-48198173_456240908",
   "videoURL": "https://vk.com/video-48198173_456240908",
-  "wallURL": "https://vk.com/wall-48198173_5410"
+  "wallURL": "https://vk.com/wall-48198173_5410",
+  "wallReadbackConfirmed": true,
+  "videoReadbackConfirmed": true,
+  "publicationVerified": true
 }
