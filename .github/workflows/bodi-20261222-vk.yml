@@ -1,4 +1,4 @@
-name: Schedule BODI VK video and wall post
+name: Publish BODI VK video and wall post
 on:
   push:
     branches: [main]
@@ -42,15 +42,27 @@ jobs:
           now=datetime.datetime.now(datetime.timezone.utc)
           due=datetime.datetime.fromisoformat(r['publishAt'])
           assert due.utcoffset()==datetime.timedelta(hours=3)
-          assert due-datetime.timedelta(minutes=25)<=now<=due-datetime.timedelta(seconds=65)
-          assert r['id']=='bodi-20261222-vk' and r['approved'] is True and r['authorizedByUser'] is True and r['publishNow'] is False
+          assert due<=now<=due+datetime.timedelta(hours=2)
+          assert r['id']=='bodi-20261222-vk' and r['approved'] is True and r['authorizedByUser'] is True and r['publishNow'] is True
           assert r['groupId']==48198173 and r['publishAt']=='2026-12-22T18:30:00+03:00' and r['aspect']=='9:16'
           assert 'publishDate' not in r
           assert r['videoSHA256']=='f2716b089329267c2962397427062990ee42253923442957b1464b2871cedfbf' and r['coverSHA256']=='655248faaa742e6a4d1efa6dffe195d7379305e2f8ed12baa7e88025e4b2cdab'
           for url, path, digest, size, ext in [(r['videoURL'],'/tmp/bodi-20261222-vk.mp4',r['videoSHA256'],337655413,'.mp4'),(r['coverURL'],'/tmp/bodi-20261222-vk-cover.jpg',r['coverSHA256'],578242,'.jpg')]:
               u=urlparse(url)
               assert u.scheme=='https' and u.hostname=='ls-social-media-bridge.ls-evmos.workers.dev' and not u.username and not u.password and not u.query and not u.fragment and u.path.endswith(ext)
-              subprocess.run(['curl','-fsS','--retry','2','--connect-timeout','20','--max-time','300','-o',path,url],check=True)
+              import concurrent.futures
+              chunk=2097152
+              def fetch(start):
+                  end=min(size,start+chunk)-1
+                  part=path+'.'+str(start)
+                  subprocess.run(['curl','-fsS','--retry','3','--retry-all-errors','--connect-timeout','12','--max-time','60','--range',f'{start}-{end}','-o',part,url],check=True)
+                  assert os.path.getsize(part)==end-start+1
+                  return part
+              with concurrent.futures.ThreadPoolExecutor(10) as pool, open(path,'wb') as out:
+                  for i,part in enumerate(pool.map(fetch,range(0,size,chunk))):
+                      out.write(Path(part).read_bytes())
+                      os.unlink(part)
+                      if i%20==0: print('verified size, part',i,flush=True)
               assert os.path.getsize(path)==size
               with open(path,'rb') as f: assert hashlib.file_digest(f,'sha256').hexdigest()==digest
           print('APPROVED_CLOUDFLARE_MEDIA_HASH_VERIFIED')

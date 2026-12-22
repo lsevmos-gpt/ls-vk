@@ -1,4 +1,4 @@
-// Scheduled community video and wall post, 22 Dec 2026.
+// Immediate community video and wall post, 22 Dec 2026.
 import fs from 'node:fs';
 import https from 'node:https';
 import { execFileSync } from 'node:child_process';
@@ -77,9 +77,9 @@ function approvedMediaUrl(value, extension) {
 }
 
 function requirePublishWindow(request) {
-  if (request.publishAt !== ORIGINAL_TIME || request.publishNow !== false ||
-      request.publishDate != null || Date.now() < Date.parse(ORIGINAL_TIME)-1500000 ||
-      Date.now() > Date.parse(ORIGINAL_TIME)-65000) {
+  if (request.publishAt !== ORIGINAL_TIME || request.publishNow !== true ||
+      request.publishDate != null || Date.now() < Date.parse(ORIGINAL_TIME) ||
+      Date.now() > Date.parse(ORIGINAL_TIME)+7200000) {
     throw new Error('OUTSIDE_APPROVED_PUBLISH_WINDOW');
   }
 }
@@ -87,7 +87,7 @@ function requirePublishWindow(request) {
 function readApprovedRequest() {
   const request = JSON.parse(fs.readFileSync(REQUEST, 'utf8'));
   if (request.id !== ID || request.approved !== true || request.authorizedByUser !== true ||
-      request.publishNow !== false || request.publishAt !== ORIGINAL_TIME || request.groupId !== GROUP ||
+      request.publishNow !== true || request.publishAt !== ORIGINAL_TIME || request.groupId !== GROUP ||
       request.aspect !== '9:16' || request.videoSHA256 !== VIDEO_HASH || request.coverSHA256 !== COVER_HASH ||
       !approvedMediaUrl(request.videoURL, '.mp4') || !approvedMediaUrl(request.coverURL, '.jpg') ||
       request.caption !== APPROVED_CAPTION || request.title !== APPROVED_TITLE ||
@@ -167,7 +167,7 @@ async function verifyReadback(vkCall, { videoId, videoOwnerId, wallPostId }, gro
   let video = false, wall = false;
   const matchesPost = post => Number(post.id) === wallPostId && Number(post.owner_id) === -GROUP &&
     Number(post.date) >= Math.floor(Date.parse(ORIGINAL_TIME)/1000)-120 &&
-    Number(post.date) <= Math.floor(Date.parse(ORIGINAL_TIME)/1000)+120 && Number(post.is_deleted ?? 0) === 0 &&
+    Number(post.date) <= Math.floor(Date.now()/1000)+120 && Number(post.is_deleted ?? 0) === 0 &&
     normalizeText(post.text) === normalizeText(request.caption) &&
     post.attachments?.some(item => item.type === 'video' && Number(item.video?.id) === videoId &&
       Number(item.video?.owner_id) === videoOwnerId);
@@ -239,7 +239,7 @@ async function main() {
   const receipt = {
     id: ID, status: 'reserved_before_provider_upload', createdAtUTC: now(), groupId: GROUP,
     videoSHA256: VIDEO_HASH, coverSHA256: COVER_HASH, videoResolution: '1080x1920',
-    publishAt: request.publishAt, publishNow: false, originalCoverSHA256: request.originalCoverSHA256,
+    publishAt: request.publishAt, publishNow: true, originalCoverSHA256: request.originalCoverSHA256,
     runId: process.env.GITHUB_RUN_ID, videoId: null, wallPostId: null, coverStatus: 'not_attempted',
     noRetries: true, noBlindRetries: true
   };
@@ -276,7 +276,7 @@ async function main() {
     requirePublishWindow(request);
     receipt.status = 'wall_post_call_started';
     await checkpoint(receipt);
-    const post = await publishWallPost({ text: request.caption, attachments: [video.attachment], publishAt: request.publishAt });
+    const post = await publishWallPost({ text: request.caption, attachments: [video.attachment] });
     const postId = Number(post?.post_id);
     if (!Number.isSafeInteger(postId) || postId <= 0) throw new Error('VK_WALL_POST_ID_UNCONFIRMED');
     Object.assign(receipt, {
@@ -287,8 +287,8 @@ async function main() {
     const readback = await verifyReadback(vkCall, receipt, groupToken, userToken, request);
     receipt.wallReadbackConfirmed = readback.wall;
     receipt.videoReadbackConfirmed = readback.video;
-    receipt.status = readback.wall && readback.video ? 'scheduled_verified_by_vk' : 'vk_api_accepted_readback_partial';
-    receipt.schedulingVerified = readback.wall && readback.video;
+    receipt.status = readback.wall && readback.video ? 'published_verified_by_vk' : 'vk_api_accepted_readback_partial';
+    receipt.publicationVerified = readback.wall && readback.video;
     await checkpoint(receipt);
   } catch (error) {
     receipt.failedAt = receipt.status;
@@ -298,7 +298,7 @@ async function main() {
     throw error;
   }
   if (receipt.status === 'vk_api_accepted_readback_partial') throw new Error('VK_READBACK_PARTIAL');
-  console.log(`VK_SCHEDULE_VERIFIED;VIDEO_ID=${receipt.videoId};WALL_POST_ID=${receipt.wallPostId}`);
+  console.log(`VK_PUBLICATION_VERIFIED;VIDEO_ID=${receipt.videoId};WALL_POST_ID=${receipt.wallPostId}`);
 }
 
 main().catch(error => {
