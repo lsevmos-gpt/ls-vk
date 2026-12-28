@@ -1,6 +1,6 @@
 {
   "id": "tornado-20261228-vk",
-  "status": "reserved_before_provider_upload",
+  "status": "upload_started",
   "createdAtUTC": "2026-12-28T10:11:07.489Z",
   "groupId": 48198173,
   "videoSHA256": "a8c90930766067bec0860c20e50ff7e87e8c19059a221966d02aa414a5aab4ff",
@@ -15,5 +15,5 @@
   "coverStatus": "not_attempted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-28T10:11:07.913Z"
+  "updatedAtUTC": "2026-12-28T10:11:10.897Z"
 }
