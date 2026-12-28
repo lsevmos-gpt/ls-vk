@@ -1,41 +1,11 @@
-name: VK photo source verification
+name: VK photo source verification (retired)
+# Historical run retained in Actions. Photo checks must never rotate video credentials.
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/vk-photo-source-5391.yml']
-permissions:
-  contents: read
-  actions: read
+  workflow_dispatch:
+permissions: {}
 jobs:
-  publish:
-    if: github.actor == 'lsevmos-gpt' && github.run_attempt == 1
+  retired:
+    if: ${{ false }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Check wall history
-        env:
-          GH_RUN_TOKEN: ${{ github.token }}
-          VK_REFRESH_TOKEN: ${{ secrets.VK_REFRESH_TOKEN }}
-          VK_DEVICE_ID: ${{ secrets.VK_DEVICE_ID }}
-          VK_SECRETS_WRITE_PAT: ${{ secrets.VK_SECRETS_WRITE_PAT }}
-          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
-        run: |
-          node --input-type=module <<'JS'
-          import {refreshVkRunnerAuthorization} from './scripts/vk-refresh-lib.mjs'
-          const token=await refreshVkRunnerAuthorization()
-          const api=async(method,p={},access_token=token)=>{
-            const r=await (await fetch('https://api.vk.com/method/'+method,{method:'POST',body:new URLSearchParams({...p,v:'5.199',access_token})})).json()
-            if(r.error)console.log('CHECK',method,r.error.error_code,r.error.error_msg.slice(0,125))
-            return r.response
-          }
-          const wall=await api('wall.get',{owner_id:-48198173,filter:'owner',count:100})
-          const post=wall.items.find(x=>x.id===5391)
-          console.log('CHECK',JSON.stringify({source:post.post_source,app:post.app_id,via:post.via,fields:Object.keys(post),duplicates:wall.items.filter(x=>x.text.includes('НОВОГОДНИЙ ГРАФИК')).map(x=>x.id)}))
-          for(const {photo:p} of post.attachments)if(p)console.log('CHECK',p.owner_id,p.album_id,p.id,new Date(p.date*1000).toISOString(),p.sizes.at(-1).width)
-          const m=await api('account.getAppPermissions')
-          if(Number.isInteger(m))console.log('CHECK rights',m,!!(m&4),!!(m&8192))
-          for(const [type,t] of [['user',token],['group',process.env.VK_GROUP_TOKEN]])console.log('CHECK',type,!!(await api('photos.getWallUploadServer',{group_id:48198173},t))?.upload_url)
-          JS
+      - run: echo "Retired"
