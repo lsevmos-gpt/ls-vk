@@ -1,0 +1,35 @@
+name: Check community photo album availability
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/vk-community-photo-capability-20261229.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.actor == 'lsevmos-gpt' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Read photo capabilities only
+        env:
+          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const api=async(method,p={})=>{
+            const r=await (await fetch('https://api.vk.com/method/'+method,{method:'POST',redirect:'error',body:new URLSearchParams({...p,access_token:process.env.VK_GROUP_TOKEN,v:'5.199'})})).json()
+            console.log('RESULT',method,r.error?Number(r.error.error_code):'OK')
+            return r.response
+          }
+          const gid=48198173, g=await api('groups.getById',{group_id:gid})
+          if((g?.groups??g)?.[0]?.id!==gid)throw Error('wrong group')
+          const permissions=await api('groups.getTokenPermissions')
+          console.log('RESULT rights',permissions?.permissions?.filter(p=>['wall','photos'].includes(p.name)).map(p=>p.name))
+          const albums=await api('photos.getAlbums',{owner_id:-gid,need_system:1,count:80})
+          const album=albums?.items?.find(a=>a.owner_id===-gid&&a.id>0&&a.can_upload===1)
+          if(album)console.log('RESULT available_album',album.id)
+          const res=await api('photos.getUploadServer',{group_id:gid,album_id:album?.id??-7})
+          console.log('RESULT album_upload',Boolean(res?.upload_url))
+          const wall=await api('wall.getById',{posts:'-48198173_5391'})
+          console.log('RESULT post_read',!!(wall?.items??wall)?.[0]?.id)
+          JS
