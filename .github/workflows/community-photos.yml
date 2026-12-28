@@ -1,0 +1,42 @@
+name: VK community photo posts
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Approved request ID in requests/photos
+        required: true
+        default: winter-hours-20261228
+        type: string
+      photos:
+        description: Optional existing photo-48198173_ID attachments in approved order, comma separated
+        type: string
+      mode:
+        type: choice
+        options: [check, publish]
+        default: check
+concurrency:
+  group: vk-photo-wall
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish:
+    if: github.actor == 'lsevmos-gpt' && github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check permissions or publish approved photo post
+        env:
+          JOB: ${{ inputs.job }}
+          MODE: ${{ inputs.mode }}
+          PHOTOS: ${{ inputs.photos }}
+          GH_RUN_TOKEN: ${{ github.token }}
+          VK_REFRESH_TOKEN: ${{ secrets.VK_REFRESH_TOKEN }}
+          VK_DEVICE_ID: ${{ secrets.VK_DEVICE_ID }}
+          VK_SECRETS_WRITE_PAT: ${{ secrets.VK_SECRETS_WRITE_PAT }}
+          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
+        run: node scripts/publish-community-photos.mjs
