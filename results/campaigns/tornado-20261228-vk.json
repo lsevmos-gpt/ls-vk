@@ -1,6 +1,6 @@
 {
   "id": "tornado-20261228-vk",
-  "status": "wall_post_call_started",
+  "status": "vk_api_accepted",
   "createdAtUTC": "2026-12-28T10:11:07.489Z",
   "groupId": 48198173,
   "videoSHA256": "a8c90930766067bec0860c20e50ff7e87e8c19059a221966d02aa414a5aab4ff",
@@ -11,12 +11,13 @@
   "originalCoverSHA256": "a0108b3a9a711835f866dc51de355a62cf13d79d2c891449a74d0bd8e37e80c8",
   "runId": "52272796075",
   "videoId": 456240911,
-  "wallPostId": null,
+  "wallPostId": 5427,
   "coverStatus": "api_accepted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-28T10:11:46.412Z",
+  "updatedAtUTC": "2026-12-28T10:11:48.344Z",
   "videoOwnerId": -48198173,
   "videoAttachment": "video-48198173_456240911",
-  "videoURL": "https://vk.com/video-48198173_456240911"
+  "videoURL": "https://vk.com/video-48198173_456240911",
+  "wallURL": "https://vk.com/wall-48198173_5427"
 }
