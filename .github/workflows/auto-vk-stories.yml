@@ -1,13 +1,7 @@
-name: Auto publish approved VK Stories at requested wall-clock time
+name: Archived VK Stories queue (manual only)
+# Recurring VK Stories use ls-instagram-calendar / vk_story_jobs and ls-vk-stories-publisher.
+# Never replay archived requests or use this queue for jobs already in Cloudflare.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'requests/scheduled/vk/*.json'
-      - 'scripts/auto_social.py'
-      - '.github/workflows/auto-vk-stories.yml'
-  schedule:
-    - cron: '4,19,34,49 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
