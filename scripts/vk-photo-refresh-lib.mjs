@@ -10,7 +10,7 @@ export const VK_PUBLISHER_REDIRECT = 'https://vk.liniyasporta.ru/oauth/callback'
 export const VK_PUBLISHER_GROUP_ID = 48198173;
 const SCREEN_NAME = 'liniya__sporta';
 const REFRESH_SECRET = 'VK_PHOTO_REFRESH_TOKEN';
-const WRITE_PROBE_SECRET = 'VK_REFRESH_WRITE_PROBE';
+const WRITE_PROBE_SECRET = 'VK_PHOTO_REFRESH_WRITE_PROBE';
 const OAUTH_ERRORS = new Set([
   'access_denied', 'invalid_client', 'invalid_grant', 'invalid_request',
   'invalid_scope', 'invalid_token', 'server_error', 'temporarily_unavailable',
