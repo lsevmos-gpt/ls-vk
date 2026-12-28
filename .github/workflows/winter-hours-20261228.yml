@@ -1,62 +1,11 @@
-name: VK winter hours photo
+name: VK winter hours photo (retired)
+# Historical run retained in Actions. Photo checks must never rotate video credentials.
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/winter-hours-20261228.yml']
-permissions:
-  contents: read
-  actions: read
+  workflow_dispatch:
+permissions: {}
 jobs:
-  publish:
-    if: github.actor == 'lsevmos-gpt' && github.run_attempt == 1
+  retired:
+    if: ${{ false }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: npm install --omit=dev --ignore-scripts --no-package-lock --no-audit --no-fund
-      - name: Publish and verify VK photo
-        env:
-          GH_RUN_TOKEN: ${{ github.token }}
-          VK_REFRESH_TOKEN: ${{ secrets.VK_REFRESH_TOKEN }}
-          VK_DEVICE_ID: ${{ secrets.VK_DEVICE_ID }}
-          VK_SECRETS_WRITE_PAT: ${{ secrets.VK_SECRETS_WRITE_PAT }}
-          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
-        run: |
-          node --input-type=module <<'JS'
-          import {refreshVkRunnerAuthorization,safeVkRunnerStatus} from './scripts/vk-refresh-lib.mjs'
-          import {createHash} from 'node:crypto'
-          const message="🎄 НОВОГОДНИЙ ГРАФИК РАБОТЫ «ЛИНИИ СПОРТА»\n\nДрузья, до Нового года остаётся совсем немного времени! ✨\n\nВпереди нас ждут праздничные встречи, приятные сюрпризы, время с близкими и, конечно же, любимые тренировки!\n\nЧтобы вы могли заранее спланировать свои занятия, делимся графиком работы наших клубов в новогодние праздники. ❄️\n\n📅 31 декабря — с 09:00 до 18:00.\n\n🎉 1 и 2 января — все клубы отдыхают.\n\n🏋️ 3 января — с 10:00 до 18:00.\nРаботает только клуб на Героев Сталинграда, 6Д.\nКлубы на Куйбышева, 60 и 1-й Конной Армии, 25А закрыты.\n\n📅 4–6 января — с 07:00 до 23:00.\n\n🎄 7 января — с 09:00 до 21:00.\n\n💪 С 8 января — все клубы работают в обычном режиме.\n\nСохраняйте расписание и делитесь им со своими друзьями и партнёрами по тренировкам! 🤝\n\nПусть наступающий 2027 год принесёт вам крепкое здоровье, неиссякаемую энергию, новые достижения и как можно больше поводов гордиться собой!\n\nСпасибо, что провели этот год вместе с нами. Впереди ещё больше побед, преодолений и счастливых моментов! ❤️\n\nС наступающим Новым годом! 🎅🏻🎄\n\nС любовью, ваша команда «Линия спорта». 💚",group_id=48198173,owner_id=-group_id
-          let stage='media'
-          try{
-          const img=await (await fetch('https://ls-social-media-bridge.ls-evmos.workers.dev/media/winter-hours-20261228/a0b2b05fde4c3c1560dd8c907baaabc8d3490bc32c662e07a61b23f8d09dfc34.jpg')).arrayBuffer()
-          if(createHash('sha256').update(new Uint8Array(img)).digest('hex')!=='a0b2b05fde4c3c1560dd8c907baaabc8d3490bc32c662e07a61b23f8d09dfc34')throw Error()
-          stage='authorization'
-          const access_token=await refreshVkRunnerAuthorization()
-          async function api(method,p){
-          stage=method
-          const r=await (await fetch('https://api.vk.com/method/'+method,{method:'POST',body:new URLSearchParams({...p,access_token,v:'5.199'})})).json()
-          if(!r.response){console.log(method,Number(r.error?.error_code));throw Error()}
-          return r.response
-          }
-          const recent=async()=> (await api('wall.get',{owner_id,count:80,filter:'owner'})).items.find(x=>x.text.includes('НОВОГОДНИЙ ГРАФИК РАБОТЫ'))
-          let id=(await recent())?.id
-          if(!id){
-          const u=new URL((await api('photos.getWallUploadServer',{group_id})).upload_url)
-          if(u.protocol!=='https:'||!/(^|\.)(vk\.com|vk\.ru|userapi\.com|vkuserphoto\.ru)$/.test(u.hostname))throw Error()
-          stage='upload'
-          let f=new FormData();f.append('photo',new Blob([img],{type:'image/jpeg'}),'winter.jpg')
-          const {server,photo,hash}=await (await fetch(u,{method:'POST',body:f})).json()
-          if(!photo||photo==='[]'||!hash)throw Error()
-          const [p]=await api('photos.saveWallPhoto',{group_id,server,photo,hash})
-          if(!p.id||!p.owner_id)throw Error()
-          id=(await recent())?.id||(await api('wall.post',{owner_id,from_group:1,message,attachments:'photo'+p.owner_id+'_'+p.id,guid:'winter-hours-20261228'})).post_id
-          }
-          console.log('POST',Number(id))
-          const r=await api('wall.getById',{posts:owner_id+'_'+id})
-          const x=(r.items||r)[0]
-          if(x.owner_id!==owner_id||x.text!==message||!x.attachments.some(a=>a.type==='photo'))throw Error()
-          console.log('VERIFIED',id)
-          }catch(e){console.log(stage,safeVkRunnerStatus(e));process.exitCode=1}
-          JS
+      - run: echo "Retired"
