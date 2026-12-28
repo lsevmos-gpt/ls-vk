@@ -35,7 +35,9 @@ jobs:
           MODE: ${{ inputs.mode }}
           PHOTOS: ${{ inputs.photos }}
           GH_RUN_TOKEN: ${{ github.token }}
+          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
           VK_PHOTO_REFRESH_TOKEN: ${{ secrets.VK_PHOTO_REFRESH_TOKEN }}
           VK_PHOTO_DEVICE_ID: ${{ secrets.VK_PHOTO_DEVICE_ID }}
           VK_SECRETS_WRITE_PAT: ${{ secrets.VK_SECRETS_WRITE_PAT }}
-        run: node scripts/publish-community-photos.mjs
+        run: |
+          node scripts/publish-community-photos.mjs
