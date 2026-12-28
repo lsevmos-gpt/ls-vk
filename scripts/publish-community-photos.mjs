@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {refreshVkRunnerAuthorization} from './vk-refresh-lib.mjs'
+import {refreshVkRunnerAuthorization} from './vk-photo-refresh-lib.mjs'
 const {JOB,PHOTOS='',MODE}=process.env
 function check(ok,msg){if(!ok)throw Error(msg)}
 check(/^[a-z0-9-]{5,60}$/.test(JOB),'Invalid request ID')
@@ -11,6 +11,7 @@ const attachments=PHOTOS?PHOTOS.split(','):[]
 check(!PHOTOS||(attachments.length===images.length&&attachments.every(x=>/^photo-48198173_[0-9]+$/.test(x))),'Only community photos in approved order')
 for(const {url,sha256} of images)check(/^[0-9a-f]{64}$/.test(sha256)&&url==='https://ls-social-media-bridge.ls-evmos.workers.dev/media/'+id+'/'+sha256+'.jpg','Check media source')
 if(MODE==='validate')process.exit(0)
+check(process.env.VK_PHOTO_REFRESH_TOKEN && process.env.VK_PHOTO_DEVICE_ID,'Photo authorization is not configured. Video credentials are separate.')
 const token=await refreshVkRunnerAuthorization()
 async function api(method,params){
  const r=await (await fetch('https://api.vk.com/method/'+method,{method:'POST',body:new URLSearchParams({...params,v:'5.199',access_token:token})})).json()
