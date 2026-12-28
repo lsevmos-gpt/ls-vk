@@ -1,0 +1,23 @@
+name: Check recent VK community photo posts
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/winter-wall-history.yml']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const r=await (await fetch('https://api.vk.com/method/wall.get',{method:'POST',body:new URLSearchParams({owner_id:'-48198173',count:100,filter:'owner',v:'5.199',access_token:process.env.VK_GROUP_TOKEN})})).json()
+          if(!r.response){console.log('VKERROR',r.error?.error_code);process.exit(1)}
+          for(const x of r.response.items){
+          if(x.from_id!==-48198173)continue
+          const a=x.attachments||[]
+          if(a.some(t=>t.type==='photo')&&!a.some(t=>t.type==='video')||x.text.includes('НОВОГОДНИЙ ГРАФИК'))console.log('FOUND',x.id,new Date(x.date*1000).toISOString(),x.post_source?.type,JSON.stringify(x.text.slice(0,55)),a.length)
+          }
+          JS
