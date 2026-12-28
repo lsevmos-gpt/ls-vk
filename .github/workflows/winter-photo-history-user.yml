@@ -1,37 +1,11 @@
-name: VK photo history read only
+name: VK photo history read only (retired)
+# Historical run retained in Actions. Photo checks must never rotate video credentials.
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/winter-photo-history-user.yml']
-permissions:
-  contents: read
-  actions: read
+  workflow_dispatch:
+permissions: {}
 jobs:
-  publish:
-    if: github.actor == 'lsevmos-gpt' && github.run_attempt == 1
+  retired:
+    if: ${{ false }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: npm install --omit=dev --ignore-scripts --no-package-lock --no-audit --no-fund
-      - name: Check wall history
-        env:
-          GH_RUN_TOKEN: ${{ github.token }}
-          VK_REFRESH_TOKEN: ${{ secrets.VK_REFRESH_TOKEN }}
-          VK_DEVICE_ID: ${{ secrets.VK_DEVICE_ID }}
-          VK_SECRETS_WRITE_PAT: ${{ secrets.VK_SECRETS_WRITE_PAT }}
-          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
-        run: |
-          node --input-type=module <<'JS'
-          import {refreshVkRunnerAuthorization} from './scripts/vk-refresh-lib.mjs'
-          const token=await refreshVkRunnerAuthorization()
-          const r=await (await fetch('https://api.vk.com/method/wall.get',{method:'POST',body:new URLSearchParams({owner_id:'-48198173',count:100,filter:'owner',v:'5.199',access_token:token})})).json()
-          if(!r.response){console.log('VKERROR',r.error?.error_code);process.exit(1)}
-          for(const x of r.response.items){
-          if(x.from_id!==-48198173)continue
-          const a=x.attachments||[]
-          if(a.some(t=>t.type==='photo')&&!a.some(t=>t.type==='video')||x.text.includes('НОВОГОДНИЙ ГРАФИК'))console.log('FOUND',x.id,new Date(x.date*1000).toISOString(),x.post_source?.type,x.post_source?.platform,JSON.stringify(x.text.slice(0,55)),a.length)
-          }
-          JS
+      - run: echo "Retired"
