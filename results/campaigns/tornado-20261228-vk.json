@@ -1,6 +1,6 @@
 {
   "id": "tornado-20261228-vk",
-  "status": "upload_started",
+  "status": "video_api_accepted",
   "createdAtUTC": "2026-12-28T10:11:07.489Z",
   "groupId": 48198173,
   "videoSHA256": "a8c90930766067bec0860c20e50ff7e87e8c19059a221966d02aa414a5aab4ff",
@@ -10,10 +10,13 @@
   "publishNow": false,
   "originalCoverSHA256": "a0108b3a9a711835f866dc51de355a62cf13d79d2c891449a74d0bd8e37e80c8",
   "runId": "52272796075",
-  "videoId": null,
+  "videoId": 456240911,
   "wallPostId": null,
   "coverStatus": "not_attempted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-28T10:11:10.897Z"
+  "updatedAtUTC": "2026-12-28T10:11:38.636Z",
+  "videoOwnerId": -48198173,
+  "videoAttachment": "video-48198173_456240911",
+  "videoURL": "https://vk.com/video-48198173_456240911"
 }
