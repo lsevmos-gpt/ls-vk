@@ -1,0 +1,21 @@
+name: VK video credential timestamps only
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/vk-video-status-20261229.yml']
+permissions:
+  actions: read
+jobs:
+  audit:
+    if: github.actor == 'lsevmos-gpt' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check last modification times only without calling VK
+        env:
+          GH_TOKEN: ${{ secrets.VK_SECRETS_WRITE_PAT }}
+        run: |
+          set -eu
+          for name in VK_REFRESH_TOKEN VK_DEVICE_ID; do
+            gh api "repos/lsevmos-gpt/ls-vk/actions/secrets/$name" --jq '"STATUS "+.name+" "+.updated_at'
+          done
