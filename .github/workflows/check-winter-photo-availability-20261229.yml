@@ -1,0 +1,46 @@
+name: VK winter schedule presence and owned photo check
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/check-winter-photo-availability-20261229.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish:
+    if: github.actor == 'lsevmos-gpt' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check wall history
+        env:
+          GH_RUN_TOKEN: ${{ github.token }}
+          VK_REFRESH_TOKEN: ${{ secrets.VK_REFRESH_TOKEN }}
+          VK_DEVICE_ID: ${{ secrets.VK_DEVICE_ID }}
+          VK_SECRETS_WRITE_PAT: ${{ secrets.VK_SECRETS_WRITE_PAT }}
+          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          import {refreshVkRunnerAuthorization} from './scripts/vk-refresh-lib.mjs'
+          const token=await refreshVkRunnerAuthorization()
+          const api=async(method,p={},access_token=token)=>{
+            const r=await (await fetch('https://api.vk.com/method/'+method,{method:'POST',body:new URLSearchParams({...p,v:'5.199',access_token})})).json()
+            if(r.error)console.log('CHECK',method,r.error.error_code,"unavailable")
+            return r.response
+          }
+          const owner_id=-48198173
+          const match=x=>/НОВОГОДНИЙ ГРАФИК|график работы.{0,30}праздник|31 декабря[\s\S]{1,500}7 января/i.test(x.text||'')
+          for(const filter of ['owner','postponed']){
+            const w=await api('wall.get',{owner_id,count:100,filter})
+            console.log('CHECK',filter,w?.items?.length,w?.items?.filter(match).map(p=>[p.id,p.date,p.attachments?.map(a=>a.type)]))
+          }
+          for(const a of ['wall','all']){
+            await new Promise(resolve=>setTimeout(resolve,500))
+            const ps=await api(a==='wall'?'photos.get':'photos.getAll',{owner_id,count:80,...(a==='wall'?{album_id:'wall'}:{})})
+            const recent=ps?.items?.filter(p=>p.owner_id===owner_id&&p.date>Date.parse('2026-12-24T21:00:00Z')/1000)
+            console.log('CHECK',a,ps?.items?.length,JSON.stringify(recent?.map(p=>[p.id,p.date,p.width,p.height,match(p)])))
+          }
+          JS
