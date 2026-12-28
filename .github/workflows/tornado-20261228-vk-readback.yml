@@ -1,0 +1,79 @@
+name: Verify scheduled Tornado VK wall post 5427 once
+on:
+  schedule:
+    - cron: '37 15 28 12 *'
+permissions: {}
+jobs:
+  readback:
+    if: github.repository == 'lsevmos-gpt/ls-vk' && github.ref == 'refs/heads/main' && github.run_number == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Fetch approved VK request and receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for folder in requests results; do
+            gh api "repos/lsevmos-gpt/ls-vk/contents/$folder/campaigns/tornado-20261228-vk.json?ref=main" -H 'Accept: application/vnd.github.raw+json' > "$folder.json"
+          done
+      - name: Confirm published post, time, caption, video and owner without publishing
+        env:
+          VK_GROUP_TOKEN: ${{ secrets.VK_GROUP_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json,os,datetime,time,urllib.request,urllib.parse
+          postid=5427
+          videoid=456240911
+          owner=-48198173
+          wanted=json.load(open('requests.json'))
+          receipt=json.load(open('results.json'))
+          assert receipt['id']==wanted['id']=='tornado-20261228-vk'
+          assert receipt['wallPostId']==postid and receipt['videoId']==videoid and receipt['videoOwnerId']==owner
+          assert wanted['publishAt']==receipt['publishAt']=='2026-12-28T18:30:00+03:00'
+          due=int(datetime.datetime.fromisoformat(wanted['publishAt']).timestamp())
+          assert due<time.time()<due+86400
+          def get(method,**p):
+              assert method in ('wall.getById','wall.get','video.get')
+              try:
+                  body=urllib.parse.urlencode(dict(p,access_token=os.environ['VK_GROUP_TOKEN'],v='5.199')).encode()
+                  with urllib.request.urlopen('https://api.vk.com/method/'+method,data=body,timeout=12) as res:
+                      r=json.load(res).get('response',{})
+                  return r if isinstance(r,list) else r.get('items',r.get('posts',[]))
+              except Exception:
+                  return []
+          def norm(s): return ' '.join((s or '').split())
+          def isvideo(v):
+              return v.get('id')==videoid and v.get('owner_id')==owner and not v.get('processing') and not v.get('is_deleted')
+          def ispost(p):
+              return (p.get('id')==postid and p.get('owner_id')==owner and not p.get('is_deleted')
+                      and abs(p.get('date',0)-due)<180 and p.get('post_type','post')=='post'
+                      and norm(p.get('text'))==norm(wanted['caption']) and
+                      any(a.get('type')=='video' and isvideo(a.get('video',{})) for a in p.get('attachments',[])))
+          wall=byid=video=False
+          for _ in range(3):
+              wall=any(ispost(p) for p in get('wall.get',owner_id=owner,count=100,filter='owner'))
+              byid=any(ispost(p) for p in get('wall.getById',posts=f'{owner}_{postid}'))
+              video=any(isvideo(v) for v in get('video.get',videos=f'{owner}_{videoid}'))
+              if wall and byid: break
+              time.sleep(8)
+          status='published_verified_by_vk' if wall and (byid or video) else 'readback_incomplete'
+          print(json.dumps(dict(status=status,wall=wall,wallById=byid,videoGet=video,post=postid,video=videoid)))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write(f'**{status}** · [VK 5427](https://vk.com/wall-48198173_5427) · [video 456240911](https://vk.com/video-48198173_456240911)\n')
+              f.write(f'Published feed including video, time and text = {wall}, wall.getById = {byid}, video.get = {video}.')
+          if status!='published_verified_by_vk': raise SystemExit('Check manually. No upload or publication attempted.')
+          PY
+  finish:
+    if: always() && github.repository == 'lsevmos-gpt/ls-vk' && github.run_number == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    permissions:
+      actions: write
+    steps:
+      - name: Disable only this one-time verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT repos/lsevmos-gpt/ls-vk/actions/workflows/tornado-20261228-vk-readback.yml/disable
