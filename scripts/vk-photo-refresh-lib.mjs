@@ -5,7 +5,11 @@ import { randomBytes } from 'node:crypto';
 export const VK_ID_REFRESH_URL = 'https://id.vk.ru/oauth2/auth';
 export const VK_ID_USER_INFO_URL = 'https://id.vk.ru/oauth2/user_info';
 export const VK_PUBLISHER_REPO = 'lsevmos-gpt/ls-vk';
-export const VK_PUBLISHER_CLIENT_ID = '54806879';
+export const VK_PUBLISHER_CLIENT_ID = (process.env.VK_PHOTO_CLIENT_ID || '').trim();
+export function checkPhotoClient() {
+  if (!/^[1-9][0-9]{3,11}$/.test(VK_PUBLISHER_CLIENT_ID) || VK_PUBLISHER_CLIENT_ID === '54806879')
+    throw new Error('ISOLATED_PHOTO_CLIENT_REQUIRED');
+}
 export const VK_PUBLISHER_REDIRECT = 'https://vk.liniyasporta.ru/oauth/callback';
 export const VK_PUBLISHER_GROUP_ID = 48198173;
 const SCREEN_NAME = 'liniya__sporta';
@@ -208,6 +212,7 @@ async function persistVkRefreshToken(refreshToken, pat) {
 }
 
 export async function refreshVkRunnerAuthorization() {
+  checkPhotoClient();
   const { VK_PHOTO_REFRESH_TOKEN, VK_PHOTO_DEVICE_ID, VK_SECRETS_WRITE_PAT, GH_RUN_TOKEN, GITHUB_RUN_ID } = process.env;
   if (!nonempty(VK_SECRETS_WRITE_PAT)) throw new Error('MISSING_VK_SECRETS_WRITE_PAT');
   const state = randomBytes(32).toString('base64url');
