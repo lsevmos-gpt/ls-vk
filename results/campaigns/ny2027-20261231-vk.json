@@ -1,6 +1,6 @@
 {
   "id": "ny2027-20261231-vk",
-  "status": "wall_post_call_started",
+  "status": "vk_api_accepted",
   "createdAtUTC": "2026-12-31T11:52:56.724Z",
   "groupId": 48198173,
   "videoSHA256": "349cb483406321cc2ff452e273ae8d91baf5cca2fa9b129e0dc3d3a89ba2354d",
@@ -11,12 +11,13 @@
   "originalCoverSHA256": "063dc2c8fead19e786539d1e6ea7bc6c0a9aa7549aad64ca40c672ff27a99fe1",
   "runId": "52959582362",
   "videoId": 456240912,
-  "wallPostId": null,
+  "wallPostId": 5430,
   "coverStatus": "api_accepted",
   "noRetries": true,
   "noBlindRetries": true,
-  "updatedAtUTC": "2026-12-31T11:53:20.446Z",
+  "updatedAtUTC": "2026-12-31T11:53:22.334Z",
   "videoOwnerId": -48198173,
   "videoAttachment": "video-48198173_456240912",
-  "videoURL": "https://vk.com/video-48198173_456240912"
+  "videoURL": "https://vk.com/video-48198173_456240912",
+  "wallURL": "https://vk.com/wall-48198173_5430"
 }
