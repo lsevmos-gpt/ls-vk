@@ -237,7 +237,7 @@ async function main() {
   git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com');
   const receipt = {
     id: ID, status: 'reserved_before_provider_upload', createdAtUTC: now(), groupId: GROUP,
-    videoSHA256: VIDEO_HASH, coverSHA256: COVER_HASH, videoResolution: '1440x2560',
+    videoSHA256: VIDEO_HASH, coverSHA256: COVER_HASH, videoResolution: '1080x1920',
     publishAt: request.publishAt, publishNow: false, originalCoverSHA256: request.originalCoverSHA256,
     runId: process.env.GITHUB_RUN_ID, videoId: null, wallPostId: null, coverStatus: 'not_attempted',
     noRetries: true, noBlindRetries: true
