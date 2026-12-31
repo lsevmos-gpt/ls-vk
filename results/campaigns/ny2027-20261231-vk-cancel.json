@@ -1,0 +1,12 @@
+{
+  "id": "ny2027-20261231-vk",
+  "groupId": 48198173,
+  "wallPostId": 5430,
+  "videoId": 456240912,
+  "publishAt": "2026-12-31T18:00:00+03:00",
+  "runId": "52982172547",
+  "updatedAtUTC": "2026-12-31T14:31:29.762Z",
+  "status": "cancel_reserved",
+  "reason": "Owner requests hold until explicit approval",
+  "videoDeleted": false
+}
