@@ -5,7 +5,9 @@
   "videoId": 456240912,
   "publishAt": "2026-12-31T18:30:00+03:00",
   "runId": "52987996495",
-  "updatedAtUTC": "2026-12-31T15:11:09.519Z",
+  "updatedAtUTC": "2026-12-31T15:11:12.025Z",
   "videoOwnerId": -48198173,
-  "status": "vk_api_accepted"
+  "status": "scheduled_verified_by_vk",
+  "video": true,
+  "wall": true
 }
