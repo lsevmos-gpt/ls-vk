@@ -1,0 +1,19 @@
+{
+  "id": "ny2027-20261231-vk",
+  "approved": true,
+  "authorizedByUser": true,
+  "publishNow": false,
+  "publishAt": "2026-12-31T18:00:00+03:00",
+  "groupId": 48198173,
+  "aspect": "9:16",
+  "videoURL": "https://ls-social-media-bridge.ls-evmos.workers.dev/ny2027-20261231/media-132ff3bac9dcbd3d7df282db23f1953e8ddcf4b6cae51871/reel.mp4",
+  "coverURL": "https://ls-social-media-bridge.ls-evmos.workers.dev/ny2027-20261231/media-132ff3bac9dcbd3d7df282db23f1953e8ddcf4b6cae51871/cover.jpg",
+  "videoSHA256": "349cb483406321cc2ff452e273ae8d91baf5cca2fa9b129e0dc3d3a89ba2354d",
+  "coverSHA256": "6511bd3b78c66f1897667c0982d3e99072d637de1f1746176856820fcf9e3d47",
+  "originalCoverSHA256": "063dc2c8fead19e786539d1e6ea7bc6c0a9aa7549aad64ca40c672ff27a99fe1",
+  "videoBytes": 254303148,
+  "coverBytes": 1591580,
+  "title": "С Новым 2027 годом!",
+  "caption": "Весь год вы зажигали в наших залах. А теперь посмотрите, какую ёлку вы зажгли! 🎄\n\nС Новым 2027 годом!",
+  "noRetries": true
+}
