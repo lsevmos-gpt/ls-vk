@@ -5,8 +5,8 @@
   "videoId": 456240912,
   "publishAt": "2026-12-31T18:00:00+03:00",
   "runId": "52982172547",
-  "updatedAtUTC": "2026-12-31T14:31:29.762Z",
-  "status": "cancel_reserved",
-  "reason": "Owner requests hold until explicit approval",
+  "updatedAtUTC": "2026-12-31T14:31:33.611Z",
+  "status": "vk_scheduled_wall_cancelled_verified",
+  "reason": "Hold until owner approval, exact postponed post deleted and absence verified",
   "videoDeleted": false
 }
